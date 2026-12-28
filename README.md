@@ -68,7 +68,7 @@ Each kit folder has the parts in STL, 3MF and OBJ.
 
 ## What you'll need
 
-- 4 M2.5 × 4 mm screws (or similar): they thread straight into the printed boss through a 2.4 mm hole that goes all the way through the floor. No inserts needed.
+- 4 M2.5 × 5 mm pan head screws (or similar), not countersunk. The length doesn't include the head. They thread straight into the printed boss through a 2.4 mm hole that goes all the way through the floor. No inserts needed.
 - One 2×10 dupont housing, with pin 1 marked on both the housing and the board.
 - Cable ties about 2.5 mm wide (versions 1 and 2).
 

@@ -23,7 +23,7 @@ CHAMFER_BOTTOM, CHAMFER_TOP = 0.5, 0.6
 SUPPORT_TOP = 5.1      # PCB and buzzer module rest here: 1.9 mm under the board for solder joints
 PCB_T = 1.6
 
-# Fasteners: M2.5 everywhere (4x M2.5 x 4 screws).
+# Fasteners: M2.5 everywhere (4x M2.5 x 5 screws).
 SCREW_MODE = "selftap"  # "insert" = heat-set M2.5 x L3 x OD3.5, "selftap" = screw straight into PETG
 INSERT_HOLE, SELFTAP_HOLE = 3.4, 2.4   # self-tap holes go all the way through boss and floor
 BOSS_D = 6.5
