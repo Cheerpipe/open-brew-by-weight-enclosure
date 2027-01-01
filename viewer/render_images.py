@@ -93,7 +93,7 @@ def render(parts, path, el=38, az=-125, dist=175, target=(-46, -22, 8)):
 
 
 kits = {
-    "1-full-case": [(c.case(), ORANGE), (c.bridge(), BRIDGE), (c.clip(), CLIP)],
+    "1-full-case": [(c.case(), ORANGE), (c.bridge(), BRIDGE), (c.clip(), CLIP), (c.cable_clip(), CLIP)],
     "2-minimal-case-and-bridge": [(c.case(minimal=True), ORANGE), (c.bridge(), BRIDGE), (c.clip(), CLIP)],
     "3-minimal-case-only": [(c.case(minimal=True, towers=False), ORANGE)],
 }

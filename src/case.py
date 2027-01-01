@@ -41,9 +41,20 @@ OPENINGS = [(-3.8, 6.2, 6.2, 13.2, 0.0, X0 - 1, X0 + WALL + 1),          # power
             (-33.3, -14.3, 3.2, 14.2, 2.0, X0 - 1, X0 + 2.0),           # USB-C plug recess
             (-30.14, -17.46, 6.26, 11.14, 1.5, X0 + 1.9, X0 + WALL + 1),  # USB-C receptacle
             (-4.06, 11.84, 6.3, 16.3, 0.0, X1 - WALL - 1, X1 + 1)]      # relay terminal
-# Cable labyrinth in the y = 16 wall, as (x0, x1, z0, z1) rectangles.
-SLOT = [(-69.3, -67.3, 9.0, HEIGHT + 1), (-69.3, -64.1, 9.0, 11.0),
-        (-65.9, -59.1, 10.6, 12.6), (-60.9, -51.3, 9.0, 11.0)]
+# Back-wall wire exit in the y = 16 wall: 5.5 x 3.2 mm window under a flush snap-in cable gate.
+# Off-center 45 deg V-rails (Y_RAIL = 14.3 in 13..16 wall) lock +-Y and key the gate chamfer-out;
+# hidden 45 deg snap detents inside the V-rail lock +-Z with zero floating islands and zero bridges.
+WIRE_X = (-58.5, -53.0)
+WIRE_Z0 = 9.0
+GATE_Z0 = 12.2
+GATE_X = (-60.75, -50.75)
+Y_RAIL = 14.3
+RAIL_D = 0.70
+WALL_DETENT_Z = (12.8, 13.7)   # 0.1 mm shorter on top so upper 45 deg ramp wedges gate onto z = 12.2 shelf
+GATE_DETENT_Z = (12.8, 13.8)
+WALL_DETENT_D = 0.15           # shallower pocket keeps spring legs lightly preloaded when seated (zero rattle)
+GATE_BUMP_D = 0.38
+GATE_CLEAR = 0.12              # sliding clearance for the flush cable gate (0.085 mm perp on 45 deg rails)
 
 # Snap joint between bridge legs and case walls.
 SNAP_Y = (-35.4, -9.9)
@@ -203,6 +214,56 @@ def screw_hole(x, y, top):
     return hole + lead
 
 
+def _vrail_xy(x0, x1, y0, y1, d=RAIL_D):
+    return CrossSection([np.array([
+        (x0, y0), (x1, y0),
+        (x1, Y_RAIL - d), (x1 + d, Y_RAIL), (x1, Y_RAIL + d), (x1, y1),
+        (x0, y1), (x0, Y_RAIL + d), (x0 - d, Y_RAIL), (x0, Y_RAIL - d),
+    ], float)], m3d.FillRule.EvenOdd)
+
+
+def _side_detents(x0, x1, detent_d, detent_z):
+    """Convex 45 deg V-prism detents strictly inside y = 13.25..15.35 so outer/inner wall faces stay unbroken."""
+    zb0, zb1 = detent_z
+    d1, d2, ramp = RAIL_D, RAIL_D + detent_d, detent_d
+    parts = []
+    for side, xb in ((-1, x0), (1, x1)):
+        tri1 = CrossSection([np.array([(xb - side * 0.2, Y_RAIL - d1), (xb + side * d1, Y_RAIL),
+                                       (xb - side * 0.2, Y_RAIL + d1)], float)], m3d.FillRule.EvenOdd)
+        tri2 = CrossSection([np.array([(xb - side * 0.2, Y_RAIL - d2), (xb + side * d2, Y_RAIL),
+                                       (xb - side * 0.2, Y_RAIL + d2)], float)], m3d.FillRule.EvenOdd)
+        parts += [
+            Manifold.batch_hull([slab(tri1, zb0 - ramp, zb0 - ramp + 0.01), slab(tri2, zb0, zb0 + 0.01)]),
+            slab(tri2, zb0, zb1),
+            Manifold.batch_hull([slab(tri2, zb1 - 0.01, zb1), slab(tri1, zb1 + ramp - 0.01, zb1 + ramp)]),
+        ]
+    return union(parts)
+
+
+def cable_port():
+    """Back-wall wire window and keyed V-grooved snap pocket for the flush cable gate."""
+    y_in, y_out = Y1 - WALL, Y1
+    wire_win = xz_prism(rrect(WIRE_X[0], WIRE_Z0, WIRE_X[1], GATE_Z0 + 0.6, 0.8), y_in - 1, y_out + 1)
+    pocket = slab(_vrail_xy(GATE_X[0], GATE_X[1], y_in - 1, y_out + 1, RAIL_D), GATE_Z0, HEIGHT + 1)
+    return union([wire_win, pocket, _side_detents(GATE_X[0], GATE_X[1], WALL_DETENT_D, WALL_DETENT_Z)])
+
+
+def cable_clip(clear=GATE_CLEAR):
+    """Flush snap-in cable gate matching wall thickness and CHAMFER_TOP; prints flat on its inner face."""
+    y_in, y_out = Y1 - WALL, Y1
+    x0, x1 = GATE_X[0] + clear, GATE_X[1] - clear
+    part = slab(_vrail_xy(x0, x1, y_in, y_out, RAIL_D), GATE_Z0, HEIGHT) + _side_detents(x0, x1, GATE_BUMP_D, GATE_DETENT_Z)
+    # Downward flex slits keep the top rim and 0.6 mm outer bevel unbroken while letting the side legs flex.
+    wing_t, slit_w, slit_z1 = 1.25, 0.7, HEIGHT - 1.6
+    slits = [rrect(x0 + wing_t, GATE_Z0 - 1.0, x0 + wing_t + slit_w, slit_z1, 0.3),
+             rrect(x1 - wing_t - slit_w, GATE_Z0 - 1.0, x1 - wing_t, slit_z1, 0.3)]
+    part -= xz_prism(CrossSection.batch_boolean(slits, m3d.OpType.Add), y_in - 1, y_out + 1)
+    ct = CHAMFER_TOP
+    chamfer_yz = CrossSection([np.array([(y_out - ct - 0.5, HEIGHT + 0.5), (y_out + 0.5, HEIGHT + 0.5),
+                                         (y_out + 0.5, HEIGHT - ct - 0.5)], float)], m3d.FillRule.EvenOdd)
+    return part - yz_prism(chamfer_yz, x0 - 2, x1 + 2)
+
+
 # Minimal case: keeps only what protects and insulates. The full floor (insulation and heat shield from the machine),
 # the board and module rests, and a low rim RIM_ABOVE_PCB over the PCB top that guards the board edges and the
 # solder side from sideways contact. The walls stay full height only where the bridge snaps in and rests on them.
@@ -230,8 +291,7 @@ def case(minimal=False, towers=True):
 
     cuts = [screw_hole(x, y, SUPPORT_TOP) for x, y in PCB_HOLES + [SPK_HOLE]]
     cuts += [yz_prism(rrect(y0, z0, y1, z1, r), xa, xb) for y0, y1, z0, z1, r, xa, xb in OPENINGS]
-    slot = CrossSection.batch_boolean([rrect(*r) for r in [(a, z0, b, z1) for a, b, z0, z1 in SLOT]], m3d.OpType.Add)
-    cuts.append(xz_prism(slot, Y1 - WALL - 1, Y1 + 1))
+    cuts.append(cable_port())
     cuts += [xz_prism(snap_profile(s, SNAP_CLEAR), *SNAP_Y) for s in "LR"]
     if minimal:
         # Round the top corners where a connector opening notches the rim, except inside the towers.
@@ -350,15 +410,16 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True)
     parts = {"case": to_trimesh(case()), "case-minimal": to_trimesh(case(minimal=True, towers=False)),
              "case-minimal-bridge": to_trimesh(case(minimal=True)),
-             "bridge": to_trimesh(bridge()), "clip": to_trimesh(clip())}   # one bridge and one clip for every kit
+             "bridge": to_trimesh(bridge()), "clip": to_trimesh(clip()),
+             "cable-clip": to_trimesh(cable_clip())}
     sets = {  # one folder per complete kit
-        "1-full-case": ["case", "bridge", "clip"],
+        "1-full-case": ["case", "bridge", "clip", "cable-clip"],
         "2-minimal-case-and-bridge": ["case-minimal-bridge", "bridge", "clip"],
         "3-minimal-case-only": ["case-minimal"],
     }
     assert {n for names in sets.values() for n in names} == set(parts)
     for name, tm in parts.items():
-        if not name.startswith("case"):  # bridges stand on the closed cap end, the clip lies on its profile
+        if not name.startswith("case"):  # bridges stand on the closed cap end, clips lie flat on their profile
             tm.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, (1, 0, 0)))
         tm.apply_translation(-tm.bounds[0])
         print(name, "watertight", tm.is_watertight, "size", np.round(tm.extents, 2), "volume", round(tm.volume, 1))
