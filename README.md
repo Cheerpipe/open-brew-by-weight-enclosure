@@ -56,6 +56,8 @@ nothing holds the 2×10 connector down.
 
 ## Printing
 
+Print in **PETG at minimum** (or ABS / a heat-resistant composite like glass-fiber PETG). Never use PLA — the controller sits inside a hot espresso machine where PLA will soften and warp.
+
 Settings for PETG. The files are already oriented for the bed, so don't rotate them.
 
 - **Supports:** off for all parts.
@@ -68,7 +70,7 @@ Each kit folder has the parts in STL, 3MF and OBJ.
 
 ## What you'll need
 
-- 4 M2.5 × 5 mm pan head screws (or similar), not countersunk. The length doesn't include the head. They thread straight into the printed boss through a 2.4 mm hole that goes all the way through the floor. No inserts needed.
+- 4× M2.5, M3, or M3.5 / #6-32 × 5 mm pan head screws (or similar, up to ~7.5 mm head diameter), not countersunk. The length doesn't include the head. They thread straight into the printed bosses using multi-size trilobular self-tapping bores that go all the way through the floor, and 8.0 mm wall relief pockets above the PCB give wider screw heads room to seat straight without hitting the inner walls. No inserts needed.
 - One 2×10 dupont housing, with pin 1 marked on both the housing and the board.
 - Cable ties about 2.5 mm wide (versions 1 and 2).
 
@@ -122,7 +124,8 @@ Printers differ. Change one value near the top of `src/case.py` and rebuild:
 
 | Value | Adjusts |
 |---|---|
-| `SELFTAP_HOLE` | Screw hole diameter, 2.4 mm by default (for M2.5). See [Screw hole size](#screw-hole-size). |
+| `SELFTAP_TRILOBE` | Multi-size trilobular self-tapping bore `(inscribed, circumscribed)` diameter in mm, `(2.4, 3.5)` by default (fits M2.5, M3, and M3.5 / #6-32). See [Screw hole size](#screw-hole-size). |
+| `SCREW_HEAD_CLEAR_D` | Diameter of the vertical wall relief pockets above the PCB at the three corner screw holes (`8.0` mm by default). |
 | `HOUSING_H` | Height of your 2×10 dupont housing. |
 | `PLATE_T` | Thickness of the bridge plate (1.6 mm). It sits flush with the lip tops, so a thicker plate grows downwards into the lips. |
 | `P4_WIRES`, `P4_PLUG`, `P4_GAP` | Plug on the 1×6 P4 header. `P4_WIRES` lists the pins that have wires (default 1 and 5, counting from 1 at the pin nearest the case's right wall); the bridge covers the rest of the plug and opens a slot only over those. If your pin numbering runs the other way, use `(2, 6)`. `P4_GAP` is the gap above the plug (0.2 mm): raise it if the bridge will not snap in. `P4_PLUG` is the plug footprint. |
@@ -132,18 +135,17 @@ Printers differ. Change one value near the top of `src/case.py` and rebuild:
 
 #### Screw hole size
 
-The four screw holes go all the way through the boss and the floor, and the screw cuts its own thread in the
-plastic. To change the width, edit this line near the top of `src/case.py`:
+The four bosses use multi-size trilobular self-tapping bores that run all the way through the boss and the floor, paired with vertical wall relief pockets (`SCREW_HEAD_CLEAR_D = 8.0` mm) above the PCB so wider M3 and M3.5 / #6-32 screw heads seat vertically without catching the inner walls. The three-lobe crush profile grips M2.5 on the lobe crests while giving M3 and M3.5 threads relief valleys for displaced PETG so the boss doesn't bind or split.
+
+To tune the bore or head clearance, edit these lines near the top of `src/case.py`:
 
 ```python
-INSERT_HOLE, SELFTAP_HOLE = 3.4, 2.4
+INSERT_HOLE = 3.4
+SELFTAP_TRILOBE = (2.4, 3.5)
+SCREW_HEAD_CLEAR_D = 8.0
 ```
 
-Change the second number, `SELFTAP_HOLE` (in mm), then run `venv/bin/python src/case.py` to rebuild every case in `print/`.
-A good starting point is the screw's thread diameter minus about 0.3 mm (2.4 here for M2.5, 1.7 for M2, 2.7 for M3).
-Make it smaller if the screws are loose, larger if they won't go in. If you prefer heat-set inserts, set
-`SCREW_MODE = "insert"` on the line above it: the holes then use `INSERT_HOLE` and stop 3.2 mm down instead of
-going through.
+Adjust `SELFTAP_TRILOBE` (inscribed and circumscribed diameters in mm) or `SCREW_HEAD_CLEAR_D`, then run `venv/bin/python src/case.py` to rebuild every case in `print/`. Make `SELFTAP_TRILOBE` smaller if your screws feel loose, or larger if they are too tight to drive. If you prefer heat-set inserts, set `SCREW_MODE = "insert"` on the line above it: the holes then use a round `INSERT_HOLE` and stop 3.2 mm down instead of going through.
 
 ## License
 

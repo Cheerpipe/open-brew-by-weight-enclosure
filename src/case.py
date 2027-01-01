@@ -23,9 +23,12 @@ CHAMFER_BOTTOM, CHAMFER_TOP = 0.5, 0.6
 SUPPORT_TOP = 5.1      # PCB and buzzer module rest here: 1.9 mm under the board for solder joints
 PCB_T = 1.6
 
-# Fasteners: M2.5 everywhere (4x M2.5 x 5 screws).
+# Fasteners: multi-size trilobular self-tapping bores fit M2.5, M3, and M3.5 / #6-32 screws in PETG.
 SCREW_MODE = "selftap"  # "insert" = heat-set M2.5 x L3 x OD3.5, "selftap" = screw straight into PETG
-INSERT_HOLE, SELFTAP_HOLE = 3.4, 2.4   # self-tap holes go all the way through boss and floor
+INSERT_HOLE = 3.4
+SELFTAP_TRILOBE = (2.4, 3.5)   # (inscribed, circumscribed) mm across 3 lobes; ~2.98 mm eq. bore
+SCREW_HEAD_CLEAR_D = 8.0       # vertical wall relief pocket above the PCB for wide M3/M3.5 screw heads
+SCREW_HEAD_CLEAR_Z = SUPPORT_TOP + PCB_T - 0.4
 BOSS_D = 6.5
 PCB_HOLES = [(-72.2, 10.4), (-72.2, -38.6), (-19.7, -38.6)]
 SPK_HOLE = (-57.2, -50.1)
@@ -196,11 +199,28 @@ def round_corner(y, z, r, side, x0, x1):
 
 
 def screw_hole(x, y, top):
-    d = INSERT_HOLE if SCREW_MODE == "insert" else SELFTAP_HOLE
-    depth = top if SCREW_MODE == "selftap" else 3.2   # self-tap: through boss and floor; insert: blind pocket
-    hole = Manifold.cylinder(depth + 0.02, d / 2, circular_segments=SEG).translate((x, y, top - depth - 0.01))
-    lead = Manifold.cylinder(0.5, d / 2, d / 2 + 0.5, circular_segments=SEG).translate((x, y, top - 0.49))
+    if SCREW_MODE == "insert":
+        hole = Manifold.cylinder(3.2 + 0.02, INSERT_HOLE / 2, circular_segments=SEG).translate((x, y, top - 3.2 - 0.01))
+        lead = Manifold.cylinder(0.5, INSERT_HOLE / 2, INSERT_HOLE / 2 + 0.5, circular_segments=SEG).translate((x, y, top - 0.49))
+        return hole + lead
+    # Self-tap: multi-size trilobular bore runs through boss and floor; valleys take displaced PETG for M2.5-M3.5.
+    d_min, d_max = SELFTAP_TRILOBE
+    r_mid, amp = (d_min + d_max) / 4.0, (d_max - d_min) / 4.0
+    angles = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+    rs = r_mid + amp * np.cos(3 * angles)
+    cs = CrossSection([np.column_stack([rs * np.cos(angles), rs * np.sin(angles)])])
+    hole = Manifold.extrude(cs, top + 0.02).translate((x, y, -0.01))
+    lead = Manifold.batch_hull([
+        Manifold.extrude(cs, 0.01).translate((x, y, top - 0.5)),
+        Manifold.cylinder(0.01, d_max / 2 + 0.35, circular_segments=SEG).translate((x, y, top + 0.01)),
+    ])
     return hole + lead
+
+
+def screw_head_relief(x, y):
+    """Vertical cylindrical wall relief pocket above the PCB so wider M3/M3.5 screw heads clear the walls."""
+    return Manifold.cylinder(HEIGHT + 2 - SCREW_HEAD_CLEAR_Z, SCREW_HEAD_CLEAR_D / 2,
+                             circular_segments=SEG).translate((x, y, SCREW_HEAD_CLEAR_Z))
 
 
 # Minimal case: keeps only what protects and insulates. The full floor (insulation and heat shield from the machine),
@@ -229,6 +249,7 @@ def case(minimal=False, towers=True):
     part = shell + (union(supports) ^ cavity)
 
     cuts = [screw_hole(x, y, SUPPORT_TOP) for x, y in PCB_HOLES + [SPK_HOLE]]
+    cuts += [screw_head_relief(x, y) for x, y in PCB_HOLES]
     cuts += [yz_prism(rrect(y0, z0, y1, z1, r), xa, xb) for y0, y1, z0, z1, r, xa, xb in OPENINGS]
     slot = CrossSection.batch_boolean([rrect(*r) for r in [(a, z0, b, z1) for a, b, z0, z1 in SLOT]], m3d.OpType.Add)
     cuts.append(xz_prism(slot, Y1 - WALL - 1, Y1 + 1))
