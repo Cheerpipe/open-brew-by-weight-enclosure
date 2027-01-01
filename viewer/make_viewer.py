@@ -13,6 +13,7 @@ parts = [  # name, solid, colour, opacity, group
     ('case minimal bridge', c.case(minimal=True), '0xff6a2a', 1, 'new'),
     ('bridge', c.bridge(), '0xffa64d', 1, 'new'),
     ('clip', c.clip(), '0xffd24d', 1, 'new'),
+    ('cable clip', c.cable_clip(), '0xffd24d', 1, 'alt'),
     ('board', b['board'], '0x2b6cd4', 1, 'board'),
     ('housing', b['housing'], '0x222222', 1, 'board'),
     ('module', b['module'], '0x2b6cd4', 1, 'board'),

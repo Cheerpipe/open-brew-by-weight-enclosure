@@ -11,6 +11,7 @@ The case is built from three kinds of parts:
 - **Case:** the tray the board and the buzzer module screw into.
 - **Bridge:** a cover that snaps into the case over the 2×10 dupont connector so it can't work loose.
 - **Clip:** a small bar that holds the two halves of the bridge together at its open end.
+- **Cable clip:** a flush snap-in gate that closes the back-wall wire exit on the full case.
 
 ## Versions
 
@@ -19,7 +20,7 @@ Both bridge kits use the same bridge and clip.
 
 | | Version | Total height | Parts |
 |---|---|---|---|
-| 1 | [Full case with bridge](#1-full-case-with-bridge) | 24.55 mm | Case, bridge, clip |
+| 1 | [Full case with bridge](#1-full-case-with-bridge) | 24.55 mm | Case, bridge, clip, cable clip |
 | 2 | [Minimal case with bridge](#2-minimal-case-with-bridge) | 24.55 mm | Minimal case, bridge, clip |
 | 3 | [Open minimal case](#3-open-minimal-case) | 8.7 mm | Minimal case |
 
@@ -31,7 +32,7 @@ Folder: [`print/1-full-case`](print/1-full-case)
 
 ![Full case with the bridge](images/1-full-case.png)
 
-The full-height case (18.1 mm walls) with a cable labyrinth on the side, plus the bridge: a thin 1.6 mm plate flush
+The full-height case (18.1 mm walls) with a side wire exit closed by a flush snap-in cable clip, plus the bridge: a thin 1.6 mm plate flush
 with the lips that hold the connector housing, so the whole thing is only 24.55 mm tall. Wires leave through the slit
 in the plate and start to bend just above the housing, so fold them gently.
 
@@ -61,7 +62,7 @@ Settings for PETG. The files are already oriented for the bed, so don't rotate t
 - **Supports:** off for all parts.
 - **Layer height:** 0.2 mm.
 - **Walls:** 3–4.
-- **Infill:** 30–40 % for the case and the bridge, 100 % for the clip.
+- **Infill:** 30–40 % for the case and the bridge, 100 % for the clips.
 - **Adhesion:** a 3–5 mm brim on the bridge.
 
 Each kit folder has the parts in STL, 3MF and OBJ.
@@ -81,6 +82,7 @@ Each kit folder has the parts in STL, 3MF and OBJ.
    through hole for each horn, so it holds the halves apart and together, and a ridge in each hole rides in the horn's
    notch. It is symmetric, so it goes on any way round.
 5. Tie the wires leaving the case to the bridge slots with a cable tie.
+6. On the full case, drop the exiting wires into the back-wall notch and slide the cable clip straight down on its V-rails (beveled edge facing out) until it clicks flush with the top rim. Push up on the bottom edge of the clip to pop it back out.
 
 To remove the clip, pull it straight back off the horns. If it still works loose, put a drop of cyanoacrylate glue on the horns before sliding it on.
 
@@ -127,7 +129,8 @@ Printers differ. Change one value near the top of `src/case.py` and rebuild:
 | `PLATE_T` | Thickness of the bridge plate (1.6 mm). It sits flush with the lip tops, so a thicker plate grows downwards into the lips. |
 | `P4_WIRES`, `P4_PLUG`, `P4_GAP` | Plug on the 1×6 P4 header. `P4_WIRES` lists the pins that have wires (default 1 and 5, counting from 1 at the pin nearest the case's right wall); the bridge covers the rest of the plug and opens a slot only over those. If your pin numbering runs the other way, use `(2, 6)`. `P4_GAP` is the gap above the plug (0.2 mm): raise it if the bridge will not snap in. `P4_PLUG` is the plug footprint. |
 | `SNAP_BUMP`, `SNAP_CLEAR` | Bridge-to-case snap: first number of each point is the hook depth (1.2 mm). Raise it to hold harder, lower it if the bridge is too hard to press in. `SNAP_CLEAR` is the groove clearance: lower it if the bridge rattles. |
-| `CLIP_CLEAR` | Clip fit, 0.19 mm by default (picked from a printed test): raise it if the clip will not slide on, lower it if it is loose. `CLIP_WALL` and `CLIP_T` set the wall beside and above/below the holes. |
+| `CLIP_CLEAR` | Bridge clip fit, 0.19 mm by default (picked from a printed test): raise it if the clip will not slide on, lower it if it is loose. `CLIP_WALL` and `CLIP_T` set the wall beside and above/below the holes. |
+| `GATE_CLEAR` | Back-wall cable clip sliding clearance, 0.12 mm by default (raise to 0.15–0.18 mm if your printer runs tight on V-rails). |
 | `SPK_STOP_FACE_X` | Position of the buzzer connector stop. |
 
 #### Screw hole size
